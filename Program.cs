@@ -1,6 +1,8 @@
 using QueryLens.Analysis;
 
 var analyzer = new SqlQueryAnalyzer();
+var autoFixer = new SqlAutoFixer();
+
 
 Console.WriteLine("QueryLens - SQL Server Query Analyzer");
 Console.WriteLine("-------------------------------------");
@@ -15,6 +17,33 @@ if (args.Length > 0)
     }
 
     var sql = await File.ReadAllTextAsync(path);
+    var fixedSql = autoFixer.Fix(sql);
+
+    if (fixedSql != sql)
+    {
+        Console.WriteLine();
+        Console.WriteLine("AutoFix detected possible improvements.");
+
+        Console.Write("Save fixed SQL? (y/n): ");
+
+        var answer = Console.ReadLine();
+
+        if (answer?.Trim().ToLower() == "y")
+        {
+            var outputPath = Path.Combine(
+                Path.GetDirectoryName(path)!,
+                Path.GetFileNameWithoutExtension(path) + ".fixed.sql"
+            );
+
+            await File.WriteAllTextAsync(outputPath, fixedSql);
+
+            Console.WriteLine($"Fixed file saved: {outputPath}");
+        }
+    }
+    else
+    {
+        Console.WriteLine("No automatic fixes available.");
+    }
     PrintReport(analyzer.Analyze(sql), path);
     return 0;
 }
